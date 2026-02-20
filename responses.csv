@@ -1,0 +1,7 @@
+intent,jawaban
+salam,"""Halo! Selamat datang di Grosir Aksesoris Mazor. Ada yang bisa kami bantu?"""
+tanya_stok,"""Barang kami selalu ready stok karena kami distributor grosir, Kak. Silakan diorder!"""
+tanya_harga,"""Harga produk kami sangat kompetitif, mulai dari Rp15.000 saja. Cek katalog ya!"""
+tanya_grosir,"""Untuk harga grosir (kodian/lusinan), ada potongan khusus. Minimal ambil 1 lusin per model."""
+tanya_lokasi,"""Toko fisik kami berada di pusat grosir aksesori. Silakan mampir untuk cek barang langsung!"""
+perpisahan,"""Sama-sama! Senang bisa membantu. Kami tunggu orderannya ya, Kak."""

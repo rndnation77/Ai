@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mazor Hybrid Chatbot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .chat-container { max-width: 800px; margin: 30px auto; background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); overflow: hidden; }
+        .chat-header { background: #2c3e50; color: white; padding: 15px; text-align: center; font-weight: bold; position: relative; }
+        #status-badge { position: absolute; right: 15px; top: 15px; display: none; }
+        #chat-box { height: 500px; overflow-y: auto; padding: 20px; border-bottom: 1px solid #eee; }
+        .msg { margin-bottom: 15px; padding: 10px 15px; border-radius: 10px; max-width: 80% }
+        .bot-msg { background: #e9ecef; align-self: flex-start; }
+        .user-msg { background: #007bff; color: white; align-self: flex-end; margin-left: auto; }
+        .input-group { padding: 15px; background: #fff; }
+        #research-preview { display: none; padding: 10px; text-align: center; }
+        .spinner-border { display: none; margin-right: 10px; }
+        #stop-btn { display: none; margin-left: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">
+        🤖 MAZOR HYBRID AI & AUTOMATION
+        <span id="status-badge" class="badge bg-warning text-dark">⏳ Robot Running...</span>
+    </div>
+    
+    <div id="chat-box" class="d-flex flex-column">
+        <div class="msg bot-msg">Halo Mazor! Mau cek stok grosir lewat teks atau upload foto produk?</div>
+    </div>
+
+    <div id="research-preview">
+        <img id="img-preview" src="#" alt="Preview" style="max-height: 100px; border-radius: 5px;">
+        <p class="small text-muted">Klik kirim untuk mulai riset di HP Samsung</p>
+    </div>
+
+    <div class="input-group">
+        <input type="file" id="file-input" hidden accept="image/*">
+        <button class="btn btn-outline-secondary" onclick="document.getElementById('file-input').click()">📸</button>
+        
+        <input type="text" id="user-input" class="form-control" placeholder="Tanya stok atau ketik pesan...">
+        
+        <button class="btn btn-primary" id="send-btn">
+            <span class="spinner-border spinner-border-sm" role="status"></span>
+            Kirim
+        </button>
+        <button class="btn btn-danger" id="stop-btn" onclick="stopRobot()">STOP</button>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    const fileInput = document.getElementById('file-input');
+    const previewArea = document.getElementById('research-preview');
+    const loader = document.querySelector('.spinner-border');
+    const statusBadge = document.getElementById('status-badge');
+
+    let statusInterval;
+
+    function appendMsg(text, sender) {
+        const div = document.createElement('div');
+        div.className = `msg ${sender}-msg`;
+        div.innerHTML = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // Polling Status Otomatis
+    // Polling Status Otomatis dengan Notifikasi Jumlah Data
+    function startPolling() {
+        statusBadge.style.display = 'inline-block';
+        statusBadge.className = "badge bg-warning text-dark";
+        statusBadge.innerText = "⏳ Robot Menghubungkan...";
+
+        statusInterval = setInterval(async () => {
+            try {
+                const response = await fetch('/get_status');
+                const data = await response.json();
+
+                // TAMPILKAN PROGRES: Jika robot sedang berjalan
+                if (data.status === "running") {
+                    statusBadge.innerText = `⏳ Robot Running: ${data.count} Data Terkumpul`;
+                    
+                    // Beri warna merah jika sudah mendekati target 20
+                    if (data.count >= 20) {
+                        statusBadge.className = "badge bg-danger";
+                        statusBadge.innerText = `🎯 Target Tercapai: ${data.count} (STOP)`;
+                    }
+                } 
+                // TAMPILKAN HASIL: Jika robot sudah selesai atau dihentikan
+                else if (data.status === "finished") {
+                    appendMsg(data.reply, 'bot');
+                    statusBadge.className = "badge bg-success";
+                    statusBadge.innerText = "✅ Riset Selesai";
+                    
+                    clearInterval(statusInterval);
+                    stopBtn.style.display = 'none';
+                    setTimeout(() => { statusBadge.style.display = 'none'; }, 5000);
+                }
+            } catch (err) {
+                console.error("Gagal cek status:", err);
+            }
+        }, 2000); // Polling setiap 2 detik agar lebih responsif
+    }
+
+    async function stopRobot() {
+        try {
+            const response = await fetch('/stop_research', { method: 'POST' });
+            const data = await response.json();
+            appendMsg(data.reply, 'bot');
+            stopBtn.style.display = 'none';
+            statusBadge.innerText = "🛑 Stopping...";
+        } catch (err) {
+            appendMsg("❌ Gagal mengirim perintah STOP.", 'bot');
+        }
+    }
+
+    fileInput.onchange = evt => {
+        const [file] = fileInput.files;
+        if (file) {
+            document.getElementById('img-preview').src = URL.createObjectURL(file);
+            previewArea.style.display = 'block';
+        }
+    }
+
+    sendBtn.onclick = async () => {
+        const msg = userInput.value.trim();
+        const file = fileInput.files[0];
+
+        if (!msg && !file) return;
+
+        appendMsg(msg || "📷 Mengirim Gambar Riset...", 'user');
+        userInput.value = '';
+        previewArea.style.display = 'none';
+        sendBtn.disabled = true;
+        loader.style.display = 'inline-block';
+
+        const formData = new FormData();
+        if (msg) formData.append('msg', msg);
+        if (file) formData.append('file', file);
+
+        try {
+            const response = await fetch('/chat', { method: 'POST', body: formData });
+            const data = await response.json();
+            appendMsg(data.reply, 'bot');
+            
+            if (data.type === "hybrid_start") {
+                stopBtn.style.display = 'inline-block';
+                startPolling(); // Mulai monitoring status
+            }
+        } catch (err) {
+            appendMsg("❌ Error: Koneksi ke server Flask terputus.", 'bot');
+        } finally {
+            sendBtn.disabled = false;
+            loader.style.display = 'none';
+            fileInput.value = '';
+        }
+    };
+
+    userInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") sendBtn.click();
+    });
+</script>
+
+</body>
+</html>
